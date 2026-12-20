@@ -136,6 +136,7 @@ impl Provider for Anichin {
             };
             match response.status().as_u16() {
                 200 => (),
+                401 | 403 => return Err(Error::Denied),
                 404 => return Err(Error::Missing),
                 429 | 503
                     if response.status().as_u16() == 429

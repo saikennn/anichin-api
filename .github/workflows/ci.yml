@@ -3,37 +3,7 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 jobs:
-  check-origin:
-    if: github.event.head_commit.message == 'Check public Anichin origins before adapter validation'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Inspect public routing and metadata structure
-        run: |
-          pip install -q beautifulsoup4 requests
-          python3 - <<'PY'
-          import requests, urllib.robotparser, bs4
-          for host in ['anichin.club','anichin.care','anichin.moe']:
-              root='https://'+host+'/'
-              try:
-                  def get(path):
-                      r=requests.get(root+path, headers={'User-Agent':'DonghuaKu/0.6'},allow_redirects=False,timeout=8)
-                      print(host,path,r.status_code,r.headers.get('Location','')[:90],r.headers.get('Content-Type'))
-                      return r
-                  r=get('robots.txt')
-                  if r.status_code==200:
-                      policy=urllib.robotparser.RobotFileParser()
-                      policy.parse(r.text.splitlines())
-                      if not policy.can_fetch('DonghuaKu',root): continue
-                  elif r.status_code!=404: continue
-                  page=get('')
-                  if page.status_code==200:
-                      doc=bs4.BeautifulSoup(page.content,'html.parser')
-                      print('Title',str(doc.title)[:100], 'cards', len(doc.select('.bs, .listupd article')))
-                      print([a.get('href','')[:110] for a in doc.select('.bs a, .listupd article a')[:3]])
-              except Exception as e: print(host,type(e).__name__)
-          PY
   checks:
-    if: github.event.head_commit.message != 'Check public Anichin origins before adapter validation'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     defaults:

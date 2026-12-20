@@ -18,7 +18,8 @@
               "type": "string",
               "enum": [
                 "fixture",
-                "anichin", "tvmaze"
+                "anichin",
+                "tvmaze"
               ]
             },
             "description": "Harus sesuai dengan adapter aktif. Jika parameter tidak dikirim, server memakai adapter aktif."
@@ -132,7 +133,8 @@
               "type": "string",
               "enum": [
                 "fixture",
-                "anichin", "tvmaze"
+                "anichin",
+                "tvmaze"
               ]
             },
             "description": "Harus sesuai dengan adapter aktif. Jika parameter tidak dikirim, server memakai adapter aktif."
@@ -258,7 +260,8 @@
               "type": "string",
               "enum": [
                 "fixture",
-                "anichin", "tvmaze"
+                "anichin",
+                "tvmaze"
               ]
             },
             "description": "Harus sesuai dengan adapter aktif. Jika parameter tidak dikirim, server memakai adapter aktif."
@@ -371,7 +374,8 @@
               "type": "string",
               "enum": [
                 "fixture",
-                "anichin", "tvmaze"
+                "anichin",
+                "tvmaze"
               ]
             },
             "description": "Harus sesuai dengan adapter aktif. Jika parameter tidak dikirim, server memakai adapter aktif."
@@ -484,7 +488,8 @@
               "type": "string",
               "enum": [
                 "fixture",
-                "anichin", "tvmaze"
+                "anichin",
+                "tvmaze"
               ]
             },
             "description": "Harus sesuai dengan adapter aktif. Jika parameter tidak dikirim, server memakai adapter aktif."
@@ -597,7 +602,8 @@
               "type": "string",
               "enum": [
                 "fixture",
-                "anichin", "tvmaze"
+                "anichin",
+                "tvmaze"
               ]
             },
             "description": "Harus sesuai dengan adapter aktif. Jika parameter tidak dikirim, server memakai adapter aktif."
@@ -700,7 +706,8 @@
               "type": "string",
               "enum": [
                 "fixture",
-                "anichin", "tvmaze"
+                "anichin",
+                "tvmaze"
               ]
             },
             "description": "Harus sesuai dengan adapter aktif. Jika parameter tidak dikirim, server memakai adapter aktif."
@@ -1146,6 +1153,13 @@
           "source_url": {
             "type": "string",
             "pattern": "^https://"
+          },
+          "subtitle_label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Anichin: id jika judul menandai subtitle Indonesia. Belum memverifikasi video."
           }
         },
         "required": [

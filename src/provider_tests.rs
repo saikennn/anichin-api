@@ -183,3 +183,13 @@ async fn timeout_during_body_read() {
     task.abort();
     assert!(matches!(result, Err(Error::Timeout)));
 }
+
+#[tokio::test]
+async fn forbidden_is_not_retried() {
+    let server = mock(|_| StatusCode::FORBIDDEN.into_response()).await;
+    assert!(matches!(
+        server.provider.fetch(&home()).await,
+        Err(Error::Denied)
+    ));
+    assert_eq!(server.calls.load(Ordering::SeqCst), 1);
+}

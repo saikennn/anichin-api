@@ -117,6 +117,7 @@ pub fn parse(html: &str, job: &Job, base: &Url) -> Result<Value, Error> {
                 json!({"title":title,"number":number(&title),"donghua_title":field(root,".year a,.series-title,.all a"),
                 "previous_episode":nav("a[rel=prev],.prevnext .prev a,a.prev"),
                 "next_episode":nav("a[rel=next],.prevnext .next a,a.next"),
+                "subtitle_label":subtitle_label(&title),
                 "source_url":base.join(&job.path()).map_err(|_| Error::Parse)?.as_str()}),
             )
         }
@@ -177,4 +178,26 @@ pub fn parse(html: &str, job: &Job, base: &Url) -> Result<Value, Error> {
             )
         }
     }
+}
+
+fn subtitle_label(title: &str) -> Option<&'static str> {
+    let lower = title.to_lowercase();
+    let words: Vec<_> = lower
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .collect();
+    let matched = words.contains(&"subindo")
+        || words.windows(2).any(|pair| {
+            matches!(pair[0], "sub" | "subtitle") && matches!(pair[1], "indo" | "indonesia")
+        });
+    matched.then_some("id")
+}
+
+#[test]
+fn subtitle_requires_explicit_label() {
+    assert_eq!(subtitle_label("Episode 10 Subtitle Indonesia"), Some("id"));
+    assert_eq!(subtitle_label("Episode 7 [SUB-INDO]"), Some("id"));
+    assert_eq!(subtitle_label("Episode 2 SubIndo"), Some("id"));
+    assert_eq!(subtitle_label("Episode 1 Dub Indonesia"), None);
+    assert_eq!(subtitle_label("Episode 3"), None);
 }

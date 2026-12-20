@@ -55,3 +55,7 @@ Arsip rust-checks memuat Cargo.lock dan log dari langkah yang sempat berjalan. J
 Jalankan DEFAULT_PROVIDER=tvmaze docker compose up --build di Bash. PowerShell: $env:DEFAULT_PROVIDER="tvmaze" lalu docker compose up --build. Gunakan GET /api/v1/search?q=perfect%20world dan /api/v1/donghua/tv-54894. Detail episode memakai slug yang dikembalikan daftar episode. Adapter mengambil empat serial pilihan, dua judul per halaman. Pencarian dan genre terbatas pada katalog tersebut. Data bisa parsial ketika sumber gagal. Snapshot lokal bertahan 10 menit. Tidak menyediakan video atau subtitle.
 
 Data serial dan episode diadaptasi dari [TVmaze](https://www.tvmaze.com/) di bawah [CC BY-SA](https://www.tvmaze.com/api#licensing). Tampilkan tautan sumber TVmaze dan pertahankan lisensi serupa untuk redistribusi data adaptasi.
+
+## Anichin dan subtitle
+
+HTTP 401 atau 403 dari sumber menghasilkan HTTP 502 dengan kode PROVIDER_ACCESS_DENIED tanpa percobaan ulang. Domain pengantar tidak menyediakan katalog. Gunakan hanya origin katalog yang memberi akses. Pada detail episode Anichin, subtitle_label bernilai "id" jika judul menyebut Sub Indo atau Subtitle Indonesia, dan null jika tidak diketahui. Ini hanya penanda judul, bukan pemeriksaan trek atau berkas subtitle. Tidak ada pengunduhan atau penyajian video.

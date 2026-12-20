@@ -35,6 +35,7 @@ pub enum Error {
     Missing,
     Limited,
     Internal,
+    Denied,
     Upstream,
     Parse,
     Busy,
@@ -48,6 +49,7 @@ impl IntoResponse for Error {
             Self::Missing => (404, "NOT_FOUND", "Resource not found"),
             Self::Limited => (429, "RATE_LIMIT", "Too many requests"),
             Self::Internal => (500, "INTERNAL_ERROR", "Internal error"),
+            Self::Denied => (502, "PROVIDER_ACCESS_DENIED", "Provider denied access"),
             Self::Upstream => (
                 502,
                 "PROVIDER_UNAVAILABLE",
