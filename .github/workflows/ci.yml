@@ -22,6 +22,11 @@ jobs:
             git diff -- src tests > rustfmt.patch
             exit 1
           fi
+      - name: Check live TVmaze metadata
+        run: |
+          for id in 54894 69679 52178 28359; do
+            curl -fsS --max-time 10 "https://api.tvmaze.com/shows/$id?embed=episodes" | jq -c '[.id,.name,.type,(._embedded.episodes|length)]' || echo "Unavailable $id"
+          done
       - run: cargo clippy --locked --all-targets 2>&1 | tee clippy.log
       - run: cargo test --locked 2>&1 | tee tests.log
       - run: cargo install cargo-audit --locked && cargo audit 2>&1 | tee audit.log
@@ -35,6 +40,14 @@ jobs:
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:3100/health | jq -e '.data.status == "ok"'
           curl -fsS http://127.0.0.1:3100/api/v1/donghua/awan/episodes | jq -e '[.data.episodes[].number] == [1,2]'
+          DEFAULT_PROVIDER=tvmaze APP_PORT=3101 ./target/release/donghuaku >tvmaze.log 2>&1 &
+          tvpid=$!
+          sleep 1
+          curl -fsS http://127.0.0.1:3101/api/v1/home | jq -e '.data.items | length > 0'
+          curl -fsS 'http://127.0.0.1:3101/api/v1/search?q=perfect%20world' | jq -e '.data.items[0].slug == "tv-54894"'
+          ep=$(curl -fsS http://127.0.0.1:3101/api/v1/donghua/tv-54894/episodes | jq -er '.data.episodes[0].slug')
+          curl -fsS "http://127.0.0.1:3101/api/v1/episodes/$ep" | jq -e '.data.source_url'
+          kill "$tvpid"
           kill "$pid"
           wait "$pid"
           trap - EXIT

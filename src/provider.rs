@@ -77,6 +77,7 @@ struct Anichin {
 pub fn configured() -> Arc<dyn Provider> {
     match env("DEFAULT_PROVIDER", "fixture").as_str() {
         "fixture" => Arc::new(Fixture),
+        "tvmaze" => Arc::new(crate::tvmaze::Tvmaze::new()),
         "anichin" => {
             let base = Url::parse(&env("ANICHIN_BASE_URL", "")).expect("HTTPS origin required");
             assert!(

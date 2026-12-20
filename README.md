@@ -49,3 +49,9 @@ Simpan Cargo.lock setelah resolusi dependensi pertama. Workflow .github/workflow
 ## Hasil GitHub Actions
 
 Arsip rust-checks memuat Cargo.lock dan log dari langkah yang sempat berjalan. Jika format gagal, rustfmt.patch berisi usulan perubahan dan workflow menahan paket biner. Setelah semua pemeriksaan wajib lulus, arsip DonghuaKu-linux-x86_64 memuat tar.gz berisi aplikasi Linux dengan fixture tertanam, checksum, dokumentasi dan konfigurasi contoh. CI hanya menguji fixture lokal. Evaluasi target beban ada dalam load.log dan harus ditinjau terpisah. Akses sumber eksternal dan pemantauan ketersediaan belum termasuk validasi CI.
+
+## Alternatif metadata TVmaze
+
+Jalankan DEFAULT_PROVIDER=tvmaze docker compose up --build di Bash. PowerShell: $env:DEFAULT_PROVIDER="tvmaze" lalu docker compose up --build. Gunakan GET /api/v1/search?q=perfect%20world dan /api/v1/donghua/tv-54894. Detail episode memakai slug yang dikembalikan daftar episode. Adapter mengambil empat serial pilihan, dua judul per halaman. Pencarian dan genre terbatas pada katalog tersebut. Data bisa parsial ketika sumber gagal. Snapshot lokal bertahan 10 menit. Tidak menyediakan video atau subtitle.
+
+Data serial dan episode diadaptasi dari [TVmaze](https://www.tvmaze.com/) di bawah [CC BY-SA](https://www.tvmaze.com/api#licensing). Tampilkan tautan sumber TVmaze dan pertahankan lisensi serupa untuk redistribusi data adaptasi.

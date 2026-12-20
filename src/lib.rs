@@ -1,6 +1,7 @@
 pub mod parser;
 pub mod provider;
 mod service;
+mod tvmaze;
 
 use axum::{
     extract::{ConnectInfo, MatchedPath, Query, Request, State},
@@ -160,7 +161,7 @@ async fn handle(
     };
     let (data, cached) = s.run(Job { kind, id, page }).await?;
     Ok(Json(
-        json!({"success":true,"data":data,"meta":{"provider":provider,"cached":cached}}),
+        json!({"success":true,"data":data,"meta":{"provider":provider,"cached":cached,"attribution":if provider=="tvmaze" {Some("TVmaze https://www.tvmaze.com/ CC BY-SA 4.0 https://creativecommons.org/licenses/by-sa/4.0/")}else{None}}}),
     ))
 }
 

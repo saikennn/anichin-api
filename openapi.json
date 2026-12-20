@@ -18,7 +18,7 @@
               "type": "string",
               "enum": [
                 "fixture",
-                "anichin"
+                "anichin", "tvmaze"
               ]
             },
             "description": "Harus sesuai dengan adapter aktif. Jika parameter tidak dikirim, server memakai adapter aktif."
@@ -132,7 +132,7 @@
               "type": "string",
               "enum": [
                 "fixture",
-                "anichin"
+                "anichin", "tvmaze"
               ]
             },
             "description": "Harus sesuai dengan adapter aktif. Jika parameter tidak dikirim, server memakai adapter aktif."
@@ -258,7 +258,7 @@
               "type": "string",
               "enum": [
                 "fixture",
-                "anichin"
+                "anichin", "tvmaze"
               ]
             },
             "description": "Harus sesuai dengan adapter aktif. Jika parameter tidak dikirim, server memakai adapter aktif."
@@ -371,7 +371,7 @@
               "type": "string",
               "enum": [
                 "fixture",
-                "anichin"
+                "anichin", "tvmaze"
               ]
             },
             "description": "Harus sesuai dengan adapter aktif. Jika parameter tidak dikirim, server memakai adapter aktif."
@@ -484,7 +484,7 @@
               "type": "string",
               "enum": [
                 "fixture",
-                "anichin"
+                "anichin", "tvmaze"
               ]
             },
             "description": "Harus sesuai dengan adapter aktif. Jika parameter tidak dikirim, server memakai adapter aktif."
@@ -597,7 +597,7 @@
               "type": "string",
               "enum": [
                 "fixture",
-                "anichin"
+                "anichin", "tvmaze"
               ]
             },
             "description": "Harus sesuai dengan adapter aktif. Jika parameter tidak dikirim, server memakai adapter aktif."
@@ -700,7 +700,7 @@
               "type": "string",
               "enum": [
                 "fixture",
-                "anichin"
+                "anichin", "tvmaze"
               ]
             },
             "description": "Harus sesuai dengan adapter aktif. Jika parameter tidak dikirim, server memakai adapter aktif."
