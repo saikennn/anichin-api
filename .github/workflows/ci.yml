@@ -93,3 +93,44 @@ jobs:
           name: DonghuaKu-linux-x86_64
           path: DonghuaKu-linux-x86_64.tar.gz
           if-no-files-found: error
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    env:
+      RUSTFLAGS: "-C target-feature=+crt-static"
+      DEFAULT_PROVIDER: fixture
+      APP_HOST: 127.0.0.1
+      APP_PORT: 31374
+    steps:
+      - uses: actions/checkout@v4
+      - shell: pwsh
+        run: |
+          if (!(Test-Path Cargo.lock)) { cargo generate-lockfile }
+          cargo test --release --locked --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cargo build --release --locked --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory bundle
+          Copy-Item target/x86_64-pc-windows-msvc/release/donghuaku.exe bundle/
+          Copy-Item README.md,Cargo.lock,openapi.json,windows/*.cmd bundle/
+          $exe = (Resolve-Path bundle/donghuaku.exe).Path
+          $p = Start-Process $exe -WindowStyle Hidden -PassThru
+          try {
+            Start-Sleep 2
+            if ($p.HasExited) { throw 'Startup failed' }
+            $base = 'http://127.0.0.1:31374'
+            if ((Invoke-RestMethod "$base/health").data.status -ne 'ok') { throw 'Health failed' }
+            $result = Invoke-RestMethod "$base/api/v1/donghua/awan/episodes"
+            if ($result.data.episodes.Count -ne 2) { throw 'Episode test failed' }
+            Write-Host 'Windows fixture HTTP checks passed'
+          } finally {
+            if (!$p.HasExited) { $p.Kill(); $p.WaitForExit() }
+          }
+          $hash = (Get-FileHash $exe -Algorithm SHA256).Hash
+          Write-Host "Windows SHA256 $hash"
+          "$hash  donghuaku.exe" | Set-Content bundle/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DonghuaKu-Windows-x64
+          path: bundle/
+          if-no-files-found: error
