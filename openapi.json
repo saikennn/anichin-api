@@ -959,6 +959,19 @@
               "string",
               "null"
             ]
+          },
+          "subtitle_label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Anichin: id jika judul menandai subtitle Indonesia. Belum memverifikasi video."
+          },
+          "episode_slug": {
+            "type": [
+              "string",
+              "null"
+            ]
           }
         },
         "required": [
@@ -1021,6 +1034,13 @@
           "slug": {
             "type": "string",
             "pattern": "^[A-Za-z0-9_-]{1,150}$"
+          },
+          "subtitle_label": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Anichin: id jika judul menandai subtitle Indonesia. Belum memverifikasi video."
           }
         },
         "required": [

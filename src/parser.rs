@@ -71,9 +71,20 @@ pub fn parse(html: &str, job: &Job, base: &Url) -> Result<Value, Error> {
                 else {
                     continue;
                 };
-                if seen.insert(slug.clone()) {
+                let label = a.attr("title").unwrap_or(&title);
+                let episode = slug.split_once("-episode-").filter(|(series, suffix)| {
+                    valid(series) && suffix.starts_with(|c: char| c.is_ascii_digit())
+                });
+                let episode_slug = episode.map(|_| slug.as_str());
+                let slug = episode.map_or(slug.as_str(), |(series, _)| series);
+                let display = field(card, ".tt h2").unwrap_or_else(|| title.clone());
+                let title = display
+                    .split_once(" Episode ")
+                    .map_or(display.as_str(), |p| p.0);
+                if seen.insert(slug.to_string()) {
                     items.push(json!({"title":title,"slug":slug,"poster":poster(card,base),
                         "type":field(card,".typez,.type"),"status":field(card,".status"),
+                        "episode_slug":episode_slug,"subtitle_label":subtitle_label(label),
                         "latest_episode":field(card,".epx,.episode")}));
                 }
             }
@@ -86,7 +97,7 @@ pub fn parse(html: &str, job: &Job, base: &Url) -> Result<Value, Error> {
                 return Err(Error::Parse);
             }
             let next = doc
-                .select(&select("a.next, a[rel=next], .hpage .r a"))
+                .select(&select("a.next, a[rel=next], .hpage .r a, .hpage a.r"))
                 .any(|a| link(a, base).is_some());
             Ok(json!({"items":items,"pagination":{"current_page":job.page,"has_next_page":next}}))
         }
@@ -114,7 +125,7 @@ pub fn parse(html: &str, job: &Job, base: &Url) -> Result<Value, Error> {
             }
             let nav = |s: &str| root.select(&select(s)).find_map(|a| link(a, base));
             Ok(
-                json!({"title":title,"number":number(&title),"donghua_title":field(root,".year a,.series-title,.all a"),
+                json!({"title":title,"number":number(&title),"donghua_title":field(root,"h2[itemprop=partOfSeries],.series-title").or_else(|| field(root,".year a:not([href*=author]),.all a")),
                 "previous_episode":nav("a[rel=prev],.prevnext .prev a,a.prev"),
                 "next_episode":nav("a[rel=next],.prevnext .next a,a.next"),
                 "subtitle_label":subtitle_label(&title),
@@ -145,7 +156,7 @@ pub fn parse(html: &str, job: &Job, base: &Url) -> Result<Value, Error> {
                     .and_then(|s| number(&s))
                     .or_else(|| number(&name))
                     .or_else(|| number(&slug));
-                episodes.push(json!({"title":name,"slug":slug,"number":n}));
+                episodes.push(json!({"title":name,"slug":slug,"number":n,"subtitle_label":subtitle_label(&name)}));
             }
             episodes.sort_by_key(|e| e["number"].as_u64().unwrap_or(u64::MAX));
             if job.kind == "episodes" {

@@ -59,3 +59,5 @@ Data serial dan episode diadaptasi dari [TVmaze](https://www.tvmaze.com/) di baw
 ## Anichin dan subtitle
 
 HTTP 401 atau 403 dari sumber menghasilkan HTTP 502 dengan kode PROVIDER_ACCESS_DENIED tanpa percobaan ulang. Domain pengantar tidak menyediakan katalog. Gunakan hanya origin katalog yang memberi akses. Pada detail episode Anichin, subtitle_label bernilai "id" jika judul menyebut Sub Indo atau Subtitle Indonesia, dan null jika tidak diketahui. Ini hanya penanda judul, bukan pemeriksaan trek atau berkas subtitle. Tidak ada pengunduhan atau penyajian video.
+
+Pada anichin.moe, serial berada di /{slug}/. Rute publik DonghuaKu tetap /api/v1/donghua/{slug}. Untuk rilis bernomor, gunakan episode_slug untuk /api/v1/episodes/{slug}. Slug serial yang diturunkan dari pola -episode-N dapat berbeda untuk judul khusus. Label id pada kartu atau daftar episode berasal dari teks halaman. Akses browser tidak menjamin izin atau akses server.

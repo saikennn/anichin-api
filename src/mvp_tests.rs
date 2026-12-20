@@ -45,11 +45,11 @@ async fn mvp_http_contract() {
         .route(
             "/page/2/",
             get(|| async {
-                Html("<article class='bs'><a href='/donghua/laut/'><h2>Laut</h2></a></article>")
+                Html("<article class='bs'><a href='/laut/'><h2>Laut</h2></a></article>")
             }),
         )
         .route(
-            "/donghua/awan/",
+            "/awan/",
             get(|| async { Html(include_str!("../fixtures/detail.html")) }),
         )
         .route(
@@ -61,7 +61,7 @@ async fn mvp_http_contract() {
             get(|| async { Html(include_str!("../fixtures/two.html")) }),
         )
         .route(
-            "/donghua/rusak/",
+            "/rusak/",
             get(|| async { Html("<h1>Maintenance</h1>") }),
         );
     let (origin, source_task) = serve(upstream).await;

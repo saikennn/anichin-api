@@ -91,8 +91,7 @@ impl Job {
             String::new()
         };
         match self.kind {
-            "detail" | "episodes" => format!("/donghua/{}/", self.id),
-            "episode" => format!("/{}/", self.id),
+            "detail" | "episodes" | "episode" => format!("/{}/", self.id),
             "genres" => "/genres/".into(),
             "genre" => format!("/genres/{}/{suffix}", self.id),
             _ => format!("/{suffix}"),
