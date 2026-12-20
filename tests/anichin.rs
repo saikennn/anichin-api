@@ -1,5 +1,5 @@
-use donghuaku::Job;
 use donghuaku::parser::parse;
+use donghuaku::Job;
 use reqwest::Url;
 
 #[test]

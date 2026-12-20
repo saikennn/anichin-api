@@ -60,10 +60,7 @@ async fn mvp_http_contract() {
             "/awan-episode-2/",
             get(|| async { Html(include_str!("../fixtures/two.html")) }),
         )
-        .route(
-            "/rusak/",
-            get(|| async { Html("<h1>Maintenance</h1>") }),
-        );
+        .route("/rusak/", get(|| async { Html("<h1>Maintenance</h1>") }));
     let (origin, source_task) = serve(upstream).await;
     let client = Client::builder()
         .no_proxy()
