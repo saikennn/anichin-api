@@ -45,11 +45,19 @@ async fn mock(reply: fn(usize) -> Response) -> Mock {
             .unwrap(),
         resume_at: std::sync::Mutex::new(Instant::now()),
     };
-    Mock { provider, calls, task }
+    Mock {
+        provider,
+        calls,
+        task,
+    }
 }
 
 fn home() -> Job {
-    Job { kind: "home", id: String::new(), page: 1 }
+    Job {
+        kind: "home",
+        id: String::new(),
+        page: 1,
+    }
 }
 
 #[tokio::test]
@@ -60,7 +68,8 @@ async fn temporary_failure_recovers() {
         } else {
             Html(include_str!("../fixtures/list.html")).into_response()
         }
-    }).await;
+    })
+    .await;
     let result = server.provider.fetch(&home()).await.unwrap();
     assert_eq!(result["items"][0]["slug"], "awan");
     assert_eq!(server.calls.load(Ordering::SeqCst), 2);
@@ -69,45 +78,71 @@ async fn temporary_failure_recovers() {
 #[tokio::test]
 async fn retries_stop_after_three_attempts() {
     let server = mock(|_| StatusCode::GATEWAY_TIMEOUT.into_response()).await;
-    assert!(matches!(server.provider.fetch(&home()).await, Err(Error::Timeout)));
+    assert!(matches!(
+        server.provider.fetch(&home()).await,
+        Err(Error::Timeout)
+    ));
     assert_eq!(server.calls.load(Ordering::SeqCst), 3);
 }
 
 #[tokio::test]
 async fn throttling_is_shared_across_queries() {
-    let server = mock(|_| {
-        (StatusCode::TOO_MANY_REQUESTS, [("retry-after", "120")]).into_response()
-    }).await;
-    assert!(matches!(server.provider.fetch(&home()).await, Err(Error::Busy)));
-    let search = Job { kind: "search", id: "awan".into(), page: 1 };
-    assert!(matches!(server.provider.fetch(&search).await, Err(Error::Busy)));
+    let server =
+        mock(|_| (StatusCode::TOO_MANY_REQUESTS, [("retry-after", "120")]).into_response()).await;
+    assert!(matches!(
+        server.provider.fetch(&home()).await,
+        Err(Error::Busy)
+    ));
+    let search = Job {
+        kind: "search",
+        id: "awan".into(),
+        page: 1,
+    };
+    assert!(matches!(
+        server.provider.fetch(&search).await,
+        Err(Error::Busy)
+    ));
     assert_eq!(server.calls.load(Ordering::SeqCst), 1);
 }
 
 #[tokio::test]
 async fn retry_after_on_maintenance_stops_retries() {
-    let server = mock(|_| {
-        (StatusCode::SERVICE_UNAVAILABLE, [("retry-after", "20")]).into_response()
-    }).await;
-    assert!(matches!(server.provider.fetch(&home()).await, Err(Error::Busy)));
+    let server =
+        mock(|_| (StatusCode::SERVICE_UNAVAILABLE, [("retry-after", "20")]).into_response()).await;
+    assert!(matches!(
+        server.provider.fetch(&home()).await,
+        Err(Error::Busy)
+    ));
     assert_eq!(server.calls.load(Ordering::SeqCst), 1);
     *server.provider.resume_at.lock().unwrap() = Instant::now();
-    assert!(matches!(server.provider.fetch(&home()).await, Err(Error::Busy)));
+    assert!(matches!(
+        server.provider.fetch(&home()).await,
+        Err(Error::Busy)
+    ));
     assert_eq!(server.calls.load(Ordering::SeqCst), 2);
 }
 
 #[tokio::test]
 async fn reject_non_html_and_excessive_payloads() {
     let wrong = mock(|_| include_str!("../fixtures/list.html").into_response()).await;
-    assert!(matches!(wrong.provider.fetch(&home()).await, Err(Error::Parse)));
+    assert!(matches!(
+        wrong.provider.fetch(&home()).await,
+        Err(Error::Parse)
+    ));
     let large = mock(|_| Html("x".repeat(MAX_HTML_BYTES + 1)).into_response()).await;
-    assert!(matches!(large.provider.fetch(&home()).await, Err(Error::Upstream)));
+    assert!(matches!(
+        large.provider.fetch(&home()).await,
+        Err(Error::Upstream)
+    ));
 }
 
 #[tokio::test]
 async fn redirect_is_not_followed() {
     let server = mock(|_| (StatusCode::FOUND, [("location", "/")]).into_response()).await;
-    assert!(matches!(server.provider.fetch(&home()).await, Err(Error::Upstream)));
+    assert!(matches!(
+        server.provider.fetch(&home()).await,
+        Err(Error::Upstream)
+    ));
     assert_eq!(server.calls.load(Ordering::SeqCst), 1);
 }
 
@@ -127,7 +162,12 @@ async fn timeout_during_body_read() {
         let (mut stream, _) = socket.accept().await.unwrap();
         let mut buf = [0; 4096];
         let _ = stream.read(&mut buf).await.unwrap();
-        stream.write_all(b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 100\r\n\r\n<html>").await.unwrap();
+        stream
+            .write_all(
+                b"HTTP/1.1 200 OK\r\nContent-Type: text/html\r\nContent-Length: 100\r\n\r\n<html>",
+            )
+            .await
+            .unwrap();
         tokio::time::sleep(Duration::from_secs(5)).await;
     });
     let provider = Anichin {

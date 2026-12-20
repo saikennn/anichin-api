@@ -1,6 +1,9 @@
 use donghuaku::fixture_benchmark;
 use serde_json::Value;
-use std::{sync::Arc, time::{Duration, Instant}};
+use std::{
+    sync::Arc,
+    time::{Duration, Instant},
+};
 use tokio::{net::TcpListener, task::JoinSet};
 
 async fn sample(client: reqwest::Client, url: String, cached: bool) -> Duration {
@@ -53,7 +56,11 @@ async fn local_fixture_load() {
             times.sort_unstable();
             let p95 = times[(times.len() * 95).div_ceil(100) - 1].as_secs_f64() * 1000.0;
             let target = if cache { 100.0 } else { 3000.0 };
-            println!("fixture cache={cache} clients={users} n={} p95_ms={p95:.2} below_target={}", times.len(), p95 < target);
+            println!(
+                "fixture cache={cache} clients={users} n={} p95_ms={p95:.2} below_target={}",
+                times.len(),
+                p95 < target
+            );
         }
         server.abort();
         let _ = server.await;

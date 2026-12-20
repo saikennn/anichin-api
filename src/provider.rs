@@ -13,7 +13,9 @@ pub struct Fixture;
 
 #[async_trait::async_trait]
 impl Provider for Fixture {
-    fn name(&self) -> &'static str { "fixture" }
+    fn name(&self) -> &'static str {
+        "fixture"
+    }
 
     async fn fetch(&self, job: &Job) -> Result<Value, Error> {
         let html = match job.kind {
@@ -21,7 +23,9 @@ impl Provider for Fixture {
             "episode" if job.id == "awan-episode-1" => include_str!("../fixtures/one.html"),
             "episode" if job.id == "awan-episode-2" => include_str!("../fixtures/two.html"),
             "genres" => include_str!("../fixtures/list.html"),
-            "search" if !"legenda awan".contains(&job.id.to_lowercase()) => "<div class='no-results'></div>",
+            "search" if !"legenda awan".contains(&job.id.to_lowercase()) => {
+                "<div class='no-results'></div>"
+            }
             "genre" if job.id != "fantasi" => return Err(Error::Missing),
             "home" | "search" | "genre" if job.page == 1 => include_str!("../fixtures/list.html"),
             "home" | "search" | "genre" => "<div class='no-results'></div>",
@@ -34,7 +38,11 @@ impl Provider for Fixture {
 const MAX_HTML_BYTES: usize = 2_000_000;
 
 fn transport_error(error: reqwest::Error) -> Error {
-    if error.is_timeout() { Error::Timeout } else { Error::Upstream }
+    if error.is_timeout() {
+        Error::Timeout
+    } else {
+        Error::Upstream
+    }
 }
 
 fn retry_seconds(header: &str) -> Option<u64> {
@@ -43,7 +51,9 @@ fn retry_seconds(header: &str) -> Option<u64> {
         return Some(seconds);
     }
     let date = httpdate::parse_http_date(value).ok()?;
-    let wait = date.duration_since(std::time::SystemTime::now()).unwrap_or_default();
+    let wait = date
+        .duration_since(std::time::SystemTime::now())
+        .unwrap_or_default();
     Some(wait.as_secs() + u64::from(wait.subsec_nanos() > 0))
 }
 
@@ -51,7 +61,9 @@ fn html_response(response: &reqwest::Response) -> bool {
     let Some(header) = response.headers().get(reqwest::header::CONTENT_TYPE) else {
         return false;
     };
-    let Ok(value) = header.to_str() else { return false };
+    let Ok(value) = header.to_str() else {
+        return false;
+    };
     let mime = value.split(';').next().unwrap_or_default().trim();
     mime.eq_ignore_ascii_case("text/html") || mime.eq_ignore_ascii_case("application/xhtml+xml")
 }
@@ -67,15 +79,17 @@ pub fn configured() -> Arc<dyn Provider> {
         "fixture" => Arc::new(Fixture),
         "anichin" => {
             let base = Url::parse(&env("ANICHIN_BASE_URL", "")).expect("HTTPS origin required");
-            assert!(base.scheme() == "https"
-                && base.domain().is_some()
-                && base.domain() == Some(env("ALLOWED_HOST", "").as_str())
-                && base.port().is_none()
-                && base.username().is_empty()
-                && base.password().is_none()
-                && base.path() == "/"
-                && base.query().is_none()
-                && base.fragment().is_none());
+            assert!(
+                base.scheme() == "https"
+                    && base.domain().is_some()
+                    && base.domain() == Some(env("ALLOWED_HOST", "").as_str())
+                    && base.port().is_none()
+                    && base.username().is_empty()
+                    && base.password().is_none()
+                    && base.path() == "/"
+                    && base.query().is_none()
+                    && base.fragment().is_none()
+            );
             Arc::new(Anichin {
                 resume_at: std::sync::Mutex::new(tokio::time::Instant::now()),
                 base,
@@ -84,7 +98,8 @@ pub fn configured() -> Arc<dyn Provider> {
                     .user_agent("DonghuaKu/0.6")
                     .connect_timeout(Duration::from_secs(number("CONNECT_TIMEOUT_SECONDS", 3)))
                     .timeout(Duration::from_secs(number("REQUEST_TIMEOUT_SECONDS", 10)))
-                    .build().unwrap(),
+                    .build()
+                    .unwrap(),
             })
         }
         _ => panic!("unknown DEFAULT_PROVIDER"),
@@ -93,7 +108,9 @@ pub fn configured() -> Arc<dyn Provider> {
 
 #[async_trait::async_trait]
 impl Provider for Anichin {
-    fn name(&self) -> &'static str { "anichin" }
+    fn name(&self) -> &'static str {
+        "anichin"
+    }
 
     async fn fetch(&self, job: &Job) -> Result<Value, Error> {
         let mut url = self.base.clone();
@@ -119,16 +136,22 @@ impl Provider for Anichin {
             match response.status().as_u16() {
                 200 => (),
                 404 => return Err(Error::Missing),
-                429 | 503 if response.status().as_u16() == 429
-                    || response.headers().contains_key(reqwest::header::RETRY_AFTER) => {
-                    let seconds = response.headers()
+                429 | 503
+                    if response.status().as_u16() == 429
+                        || response
+                            .headers()
+                            .contains_key(reqwest::header::RETRY_AFTER) =>
+                {
+                    let seconds = response
+                        .headers()
                         .get(reqwest::header::RETRY_AFTER)
                         .and_then(|header| header.to_str().ok())
                         .and_then(retry_seconds)
                         .unwrap_or(60)
                         .clamp(1, 86400);
                     let mut until = self.resume_at.lock().map_err(|_| Error::Internal)?;
-                    *until = (*until).max(tokio::time::Instant::now() + Duration::from_secs(seconds));
+                    *until =
+                        (*until).max(tokio::time::Instant::now() + Duration::from_secs(seconds));
                     tracing::warn!(seconds, "provider paused");
                     return Err(Error::Busy);
                 }
@@ -139,18 +162,24 @@ impl Provider for Anichin {
             if !html_response(&response) {
                 return Err(Error::Parse);
             }
-            if response.content_length().is_some_and(|len| len > MAX_HTML_BYTES as u64) {
+            if response
+                .content_length()
+                .is_some_and(|len| len > MAX_HTML_BYTES as u64)
+            {
                 return Err(Error::Upstream);
             }
             let mut bytes = Vec::new();
             while let Some(chunk) = response.chunk().await.map_err(transport_error)? {
-                if bytes.len() + chunk.len() > MAX_HTML_BYTES { return Err(Error::Upstream); }
+                if bytes.len() + chunk.len() > MAX_HTML_BYTES {
+                    return Err(Error::Upstream);
+                }
                 bytes.extend_from_slice(&chunk);
             }
             let html = String::from_utf8(bytes).map_err(|_| Error::Parse)?;
             let job = job.clone();
             return tokio::task::spawn_blocking(move || parser::parse(&html, &job, &url))
-                .await.map_err(|_| Error::Internal)?;
+                .await
+                .map_err(|_| Error::Internal)?;
         }
         Err(Error::Upstream)
     }
