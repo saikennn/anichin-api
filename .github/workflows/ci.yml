@@ -1,0 +1,77 @@
+name: DonghuaKu Rust
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup component add rustfmt clippy
+      - run: test -f Cargo.lock || cargo generate-lockfile
+      - name: Check formatting and retain proposed fixes
+        id: format
+        continue-on-error: true
+        run: |
+          if ! cargo fmt --all -- --check; then
+            cargo fmt --all
+            git diff -- src tests > rustfmt.patch
+            exit 1
+          fi
+      - run: cargo clippy --locked --all-targets 2>&1 | tee clippy.log
+      - run: cargo test --locked 2>&1 | tee tests.log
+      - run: cargo install cargo-audit --locked && cargo audit 2>&1 | tee audit.log
+      - run: cargo build --release --locked
+      - name: Local fixture load test
+        run: cargo test --release --locked --test load -- --ignored --nocapture 2>&1 | tee load.log
+      - name: Start release binary and check API
+        run: |
+          DEFAULT_PROVIDER=fixture APP_HOST=127.0.0.1 APP_PORT=3100 ./target/release/donghuaku >server.log 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 http://127.0.0.1:3100/health | jq -e '.data.status == "ok"'
+          curl -fsS http://127.0.0.1:3100/api/v1/donghua/awan/episodes | jq -e '[.data.episodes[].number] == [1,2]'
+          kill "$pid"
+          wait "$pid"
+          trap - EXIT
+      - name: Docker and Redis
+        run: |
+          trap 'docker compose logs >compose.log 2>&1; docker compose down -v' EXIT
+          docker compose up -d --build
+          ready() {
+            curl -fsS --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:3000/health | jq -e '.data.status == "ok"'
+          }
+          ready
+          docker compose exec -T redis redis-cli ping | grep PONG
+          curl -fsS http://127.0.0.1:3000/api/v1/home | jq -e '.meta.cached == false'
+          docker compose restart api
+          ready
+          curl -fsS http://127.0.0.1:3000/api/v1/home | jq -e '.meta.cached == true'
+          docker compose stop redis
+          curl -fsS 'http://127.0.0.1:3000/api/v1/search?q=awan' | jq -e '.data.items[0].slug == "awan"'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rust-checks
+          path: |
+            Cargo.lock
+            *.log
+            rustfmt.patch
+      - if: steps.format.outcome == 'failure'
+        run: exit 1
+      - name: Package tested Linux binary
+        run: |
+          mkdir bundle
+          cp target/release/donghuaku README.md openapi.json Cargo.lock .env.example bundle/
+          cd bundle
+          sha256sum donghuaku > SHA256SUMS
+          tar -czf ../DonghuaKu-linux-x86_64.tar.gz .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DonghuaKu-linux-x86_64
+          path: DonghuaKu-linux-x86_64.tar.gz
+          if-no-files-found: error

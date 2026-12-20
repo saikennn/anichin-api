@@ -1,0 +1,7 @@
+/api/v1/home
+/api/v1/search
+/api/v1/donghua/{slug}
+/api/v1/donghua/{slug}/episodes
+/api/v1/episodes/{slug}
+/api/v1/genres
+/api/v1/genres/{slug}
