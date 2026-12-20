@@ -47,6 +47,11 @@ jobs:
           curl -fsS 'http://127.0.0.1:3101/api/v1/search?q=perfect%20world' | jq -e '.data.items[0].slug == "tv-54894"'
           ep=$(curl -fsS http://127.0.0.1:3101/api/v1/donghua/tv-54894/episodes | jq -er '.data.episodes[0].slug')
           curl -fsS "http://127.0.0.1:3101/api/v1/episodes/$ep" | jq -e '.data.source_url'
+          live=http://127.0.0.1:3101/api/v1
+          curl -fsS "$live/home?page=2" | jq -e '.data.pagination.current_page == 2 and (.data.items | length == 2)'
+          curl -fsS "$live/donghua/tv-54894" | jq -e '.data.title and (.data.episodes | length > 0) and .meta.attribution'
+          genre=$(curl -fsS "$live/genres" | jq -er '.data.items[0].slug')
+          curl -fsS "$live/genres/$genre" | jq -e '.data.items | length > 0'
           kill "$tvpid"
           kill "$pid"
           wait "$pid"

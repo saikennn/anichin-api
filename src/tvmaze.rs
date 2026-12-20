@@ -1,6 +1,6 @@
-use crate::{Error, Job, provider::Provider};
+use crate::{provider::Provider, Error, Job};
 use reqwest::Client;
-use serde_json::{Value, json};
+use serde_json::{json, Value};
 use std::collections::BTreeSet;
 use std::time::{Duration, Instant};
 use tokio::sync::Mutex;
@@ -62,7 +62,9 @@ fn normalize(raw: &Value, id: u64, alias: &str) -> Result<Value, Error> {
         return Err(Error::Parse);
     }
     let title = raw["name"].as_str().ok_or(Error::Parse)?;
-    let list = raw["_embedded"]["episodes"].as_array().ok_or(Error::Parse)?;
+    let list = raw["_embedded"]["episodes"]
+        .as_array()
+        .ok_or(Error::Parse)?;
     let mut seen = BTreeSet::new();
     let mut episodes = Vec::new();
     for item in list {
@@ -83,7 +85,9 @@ fn normalize(raw: &Value, id: u64, alias: &str) -> Result<Value, Error> {
             .collect::<Vec<_>>()
             .join(" ")
     });
-    let year = raw["premiered"].as_str().and_then(|s| s.get(..4)?.parse::<u16>().ok());
+    let year = raw["premiered"]
+        .as_str()
+        .and_then(|s| s.get(..4)?.parse::<u16>().ok());
     Ok(json!({
         "title":title, "alternative_title":alias, "slug":format!("tv-{id}"),
         "poster":raw["image"]["medium"].as_str().filter(|s| s.starts_with("https://")),
@@ -114,7 +118,9 @@ fn lookup(shows: &[Value], job: &Job) -> Result<Value, Error> {
             if let Some(i) = eps.iter().position(|e| e["slug"] == job.id) {
                 let mut ep = eps[i].clone();
                 ep["donghua_title"] = show["title"].clone();
-                ep["previous_episode"] = i.checked_sub(1).map_or(Value::Null, |j| eps[j]["slug"].clone());
+                ep["previous_episode"] = i
+                    .checked_sub(1)
+                    .map_or(Value::Null, |j| eps[j]["slug"].clone());
                 ep["next_episode"] = eps.get(i + 1).map_or(Value::Null, |e| e["slug"].clone());
                 return Ok(ep);
             }
@@ -129,9 +135,15 @@ fn lookup(shows: &[Value], job: &Job) -> Result<Value, Error> {
         if job.kind == "genre" && !matches {
             continue;
         }
-        if job.kind == "search" && !["title", "alternative_title"].iter().any(|k| {
-            show[*k].as_str().unwrap_or_default().to_lowercase().contains(&query)
-        }) {
+        if job.kind == "search"
+            && !["title", "alternative_title"].iter().any(|k| {
+                show[*k]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_lowercase()
+                    .contains(&query)
+            })
+        {
             continue;
         }
         cards.push(json!({
@@ -142,7 +154,10 @@ fn lookup(shows: &[Value], job: &Job) -> Result<Value, Error> {
     }
     match job.kind {
         "genres" => {
-            let items: Vec<_> = genres.into_iter().map(|(slug,name)| json!({"slug":slug,"name":name})).collect();
+            let items: Vec<_> = genres
+                .into_iter()
+                .map(|(slug, name)| json!({"slug":slug,"name":name}))
+                .collect();
             Ok(json!({"items":items}))
         }
         "genre" if cards.is_empty() => Err(Error::Missing),
