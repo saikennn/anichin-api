@@ -1,0 +1,41 @@
+name: DonghuaKu Anichin live check
+on:
+  workflow_dispatch:
+  push:
+    branches: [donghuaku-rust]
+    paths: ['.github/workflows/anichin-live.yml']
+permissions:
+  actions: read
+  contents: read
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: DonghuaKu-linux-x86_64
+          run-id: 50653797935
+          github-token: ${{ github.token }}
+      - name: Check Linux release with live Anichin
+        env:
+          DEFAULT_PROVIDER: anichin
+          ANICHIN_BASE_URL: https://anichin.moe/
+          ALLOWED_HOST: anichin.moe
+          APP_HOST: 127.0.0.1
+          APP_PORT: '3100'
+          CACHE_ENABLED: 'false'
+        run: |
+          tar -xzf DonghuaKu-linux-x86_64.tar.gz
+          sha256sum -c SHA256SUMS
+          ./donghuaku &
+          pid=$!
+          trap 'kill "$pid" || true' EXIT
+          curl -fsS --retry 5 --retry-connrefused --retry-delay 1 http://127.0.0.1:3100/health | jq -e '.data.status == "ok"'
+          curl -sS --max-time 45 -o home.json -w 'API HTTP %{http_code}\n' http://127.0.0.1:3100/api/v1/home
+          if ! jq -e '(.data.items | length) > 0' home.json; then
+            jq '.error' home.json
+            curl -sS --max-time 12 -A DonghuaKu/0.6 -o /dev/null -w 'Source HTTP %{http_code} %{content_type}\n' "$ANICHIN_BASE_URL"
+            exit 1
+          fi
+          jq '{count:(.data.items|length),titles:[.data.items[:3][].title]}' home.json
