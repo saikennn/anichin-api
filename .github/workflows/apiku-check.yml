@@ -6,6 +6,30 @@ on:
     paths: ['.github/workflows/apiku-check.yml']
 permissions: {}
 jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify public series catalog documented by Apiku
+        run: |
+          curl --fail --max-time 20 --max-filesize 4194304 -sS -o catalog.html -w 'Catalog HTTP %{http_code} %{content_type} redirect=%{redirect_url}\n' 'https://anichin.cafe/seri/?order=update'
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from urllib.parse import urlparse
+          import re
+          class Catalog(HTMLParser):
+              paths = set()
+              def handle_starttag(self, tag, attrs):
+                  if tag == 'a':
+                      path = urlparse(dict(attrs).get('href') or '').path
+                      if re.fullmatch(r'/seri/[a-zA-Z0-9_-]+/?', path):
+                          self.paths.add(path)
+          parser = Catalog()
+          parser.feed(open('catalog.html', encoding='utf-8', errors='replace').read())
+          print('Series links:', len(parser.paths))
+          if not parser.paths:
+              raise SystemExit('No series links found')
+          PY
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 3
