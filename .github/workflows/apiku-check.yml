@@ -6,6 +6,34 @@ on:
     paths: ['.github/workflows/apiku-check.yml']
 permissions: {}
 jobs:
+  source-home:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - repo: Azmi-cyber
+            host: anichin.moe
+          - repo: jakisoft
+            host: anichin.cafe
+    name: Check homepage used by ${{ matrix.repo }}
+    steps:
+      - name: Check public listings without following redirects
+        env:
+          HOST: ${{ matrix.host }}
+        run: |
+          code=$(curl -sS --max-time 25 --max-filesize 4194304 -A DonghuaKu/0.6 -o home.html -w '%{http_code}' "https://$HOST/")
+          echo "$HOST HTTP $code"
+          test "$code" = 200
+          python3 - <<'PY'
+          import re
+          html = open("home.html", encoding="utf-8", errors="replace").read()
+          labels = set(re.findall(r'href=["\x27]([^"\x27]*-episode-[^"\x27]*-subtitle-indonesia/?)["\x27]', html, re.I))
+          print("Distinct links labeled Subtitle Indonesia:", len(labels))
+          if not labels:
+              raise SystemExit("No matching episode links")
+          PY
   catalog:
     runs-on: ubuntu-latest
     timeout-minutes: 2
