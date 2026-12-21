@@ -114,8 +114,20 @@ impl Provider for Anichin {
     }
 
     async fn fetch(&self, job: &Job) -> Result<Value, Error> {
+        let path = job.path();
+        match self.fetch_path(job, &path).await {
+            Err(Error::Missing) if matches!(job.kind, "detail" | "episodes") => {
+                self.fetch_path(job, &format!("/seri{path}")).await
+            }
+            result => result,
+        }
+    }
+}
+
+impl Anichin {
+    async fn fetch_path(&self, job: &Job, path: &str) -> Result<Value, Error> {
         let mut url = self.base.clone();
-        url.set_path(&job.path());
+        url.set_path(path);
         if job.kind == "search" {
             url.query_pairs_mut().append_pair("s", &job.id);
         }
@@ -194,3 +206,43 @@ mod tests;
 #[cfg(test)]
 #[path = "mvp_tests.rs"]
 mod mvp_tests;
+
+#[cfg(test)]
+mod series_paths {
+    use super::*;
+    use axum::{http::StatusCode, response::Html, routing::get, Router};
+
+    #[tokio::test]
+    async fn series_fallback_only_for_missing_series() {
+        let page = include_str!("../fixtures/detail.html");
+        let app = Router::new()
+            .route("/seri/awan/", get(move || async move { Html(page) }))
+            .route("/blocked/", get(|| async { StatusCode::FORBIDDEN }))
+            .route("/seri/blocked/", get(move || async move { Html(page) }));
+        let socket = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = Url::parse(&format!("http://{}/", socket.local_addr().unwrap())).unwrap();
+        let server = tokio::spawn(async move {
+            axum::serve(socket, app).await.unwrap();
+        });
+        let provider = Anichin {
+            base,
+            client: Client::builder().no_proxy().build().unwrap(),
+            resume_at: std::sync::Mutex::new(tokio::time::Instant::now()),
+        };
+        let mut job = Job {
+            kind: "detail",
+            id: "awan".into(),
+            page: 1,
+        };
+        assert!(provider.fetch(&job).await.is_ok());
+        job.kind = "episodes";
+        let data = provider.fetch(&job).await.unwrap();
+        assert_eq!(data["episodes"].as_array().unwrap().len(), 2);
+        job.kind = "episode";
+        assert!(matches!(provider.fetch(&job).await, Err(Error::Missing)));
+        job.kind = "detail";
+        job.id = "blocked".into();
+        assert!(matches!(provider.fetch(&job).await, Err(Error::Denied)));
+        server.abort();
+    }
+}
