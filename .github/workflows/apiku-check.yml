@@ -1,0 +1,24 @@
+name: Anichin via Apiku
+on:
+  workflow_dispatch:
+  push:
+    branches: [donghuaku-rust]
+    paths: ['.github/workflows/apiku-check.yml']
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Verify public catalog and episode metadata
+        run: |
+          api=https://api.farellvpn.engineer/api/v1
+          request() {
+            curl -sS --fail-with-body --max-time 25 --max-filesize 2097152 -o "$2" -w 'HTTP %{http_code} %{content_type}\n' "$1"
+          }
+          request "$api/search?q=peerless&source=donghua" search.json
+          jq '{ok,source:.data.source,total:.data.total,first:.data.items[0]|{title,kind,source}}' search.json
+          id=$(jq -er '.data.items[0].id | strings | select(test("^[a-zA-Z0-9_-]{1,512}$"))' search.json)
+          request "$api/donghua/$id?page=1&size=5" series.json
+          jq '.data | {title,fields:keys,count:(.episodes|length),first:.episodes[0]|{title,number,subtitle}}' series.json
+          jq -e '.ok == true and (.data.episodes|length)>0' series.json
